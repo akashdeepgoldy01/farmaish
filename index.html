@@ -49,7 +49,7 @@
 
   <section class="card" aria-labelledby="have">
     <h2 id="have" class="lead" style="font-size:20px">Already have it?</h2>
-    <a class="btn ghost" id="open" href="#">Open Farmaish and add <span id="who2">&nbsp;your friend</span></a>
+    <a class="btn ghost" id="open" href="#"><span id="openLabel">Open Farmaish and add your friend</span></a>
     <p class="muted" id="codeline" hidden>Or type this code in Farmaish, under your profile:</p>
     <p class="code" id="code" hidden></p>
   </section>
@@ -63,7 +63,7 @@
     document.getElementById('lead').textContent = name + ' sent you a farmaish invite.';
     document.title = name + ' invited you to Farmaish';
   }
-  document.getElementById('who2').textContent = ' ' + who;
+  document.getElementById('openLabel').textContent = 'Open Farmaish and add ' + who;
   if (code.length === 6) {
     document.getElementById('auto').textContent = "You and " + who + " will be friends automatically.";
     document.getElementById('code').textContent = code;
