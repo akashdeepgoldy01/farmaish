@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farmaish invite self-test</title><meta name="robots" content="noindex">
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#F1F2F6;color:#15172B;margin:0;padding:24px}h1{color:#2F45D8;font-size:22px}li{margin:6px 0}.p{color:#1a7f37;font-weight:600}.f{color:#E0453A;font-weight:600}</style></head>
+<body><h1>Invite link self-test (one device, real database)</h1><p>Runs the same steps as a friend opening an invite link, installing, and signing up. Creates throwaway "Selftest" accounts.</p><ol id="out"></ol><p id="sum"></p>
+<script>
+const U='https://hywtcpshdyupxrodttga.supabase.co', K='sb_publishable_qTKmlq0_xNyuknjoUwH8Sg_EXMu-MD_';
+const out=document.getElementById('out'); let pass=0,total=0;
+function check(name,ok,detail){total++;if(ok)pass++;const li=document.createElement('li');li.innerHTML='<span class="'+(ok?'p':'f')+'">'+(ok?'PASS':'FAIL')+'</span> '+name+(ok?'':' <small>'+JSON.stringify(detail)+'</small>');out.appendChild(li);}
+async function call(path,body,tok){const h={'apikey':K,'Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;const r=await fetch(U+path,{method:'POST',headers:h,body:JSON.stringify(body)});const t=await r.text();return t?JSON.parse(t):null;}
+(async()=>{try{
+  const a=(await call('/auth/v1/signup',{})).access_token;
+  const pa=await call('/rest/v1/rpc/ensure_profile',{p_name:'Selftest Inviter'},a);
+  check('inviter gets a 6-letter code',pa.invite_code&&pa.invite_code.length===6,pa);
+  // Friend opens the invite link: the page logs the open, as index.html does
+  const shown=await call('/rest/v1/rpc/log_invite_click',{p_code:pa.invite_code.toLowerCase()});
+  check('invite page shows the inviter\'s name',shown==='Selftest Inviter',shown);
+  // Friend installs, opens the app and signs up (same phone, same network)
+  const d=(await call('/auth/v1/signup',{})).access_token;
+  await call('/rest/v1/rpc/ensure_profile',{p_name:'Selftest Friend'},d);
+  const claimed=await call('/rest/v1/rpc/claim_invite',{},d);
+  check('new friend is auto-added to the inviter',claimed&&claimed.name==='Selftest Inviter',claimed);
+  const fa=await call('/rest/v1/rpc/list_friends',{},a);
+  check('inviter sees the new friend',Array.isArray(fa)&&fa.some(x=>x.name==='Selftest Friend'),fa);
+  const fd=await call('/rest/v1/rpc/list_friends',{},d);
+  check('new friend sees the inviter',Array.isArray(fd)&&fd.some(x=>x.name==='Selftest Inviter'),fd);
+  check('the invite is used only once',(await call('/rest/v1/rpc/claim_invite',{},d))===null);
+}catch(e){check('ran without errors',false,String(e));}
+document.getElementById('sum').textContent=pass+' of '+total+' passed · '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST';})();
+</script></body></html>
