@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farmaish: a song invite</title>
+<meta name="description" content="Send the songs you can't stop playing to friends, with a line about why.">
+<meta property="og:title" content="You've got a farmaish">
+<meta property="og:description" content="Like the old radio dedications, but for your friends. Get Farmaish and you'll be friends automatically.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;600&display=swap">
+<style>
+  :root { --bg:#F1F2F6; --ink:#15172B; --blue:#2F45D8; --amber:#F4A62A; --cream:#FFF4DD; --brown:#5C3D00; --muted:#4A4E66; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 'Instrument Sans', system-ui, sans-serif; }
+  main { max-width: 440px; margin: 0 auto; padding: 40px 22px 48px; display:flex; flex-direction:column; gap:18px; }
+  h1 { margin:0; font:800 40px/1 'Bricolage Grotesque', sans-serif; letter-spacing:-0.02em; color:var(--blue); }
+  .lead { margin:0; font:700 24px/1.2 'Bricolage Grotesque', sans-serif; }
+  p { margin:0; }
+  .muted { color: var(--muted); }
+  .card { background:#fff; border-radius:20px; padding:18px; display:flex; flex-direction:column; gap:12px; }
+  .cream { background: var(--cream); color: var(--brown); }
+  .btn { display:flex; align-items:center; justify-content:center; min-height:52px; border-radius:26px; border:0;
+         font:600 16px 'Instrument Sans', sans-serif; text-decoration:none; cursor:pointer; }
+  .primary { background:var(--blue); color:#fff; }
+  .ghost { background:#fff; color:var(--blue); border:1.5px solid var(--blue); }
+  ol { margin:0; padding-left: 20px; display:flex; flex-direction:column; gap:6px; }
+  .code { font:800 28px 'Bricolage Grotesque', sans-serif; letter-spacing: 4px; color: var(--blue); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  small { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Farmaish</h1>
+  <p class="lead" id="lead">A friend wants to swap songs with you.</p>
+  <p class="muted">Like the old radio dedications, but for your friends. Send the songs you can't stop playing, with a line about why, and see when yours land.</p>
+
+  <section class="card" aria-labelledby="get">
+    <h2 id="get" class="lead" style="font-size:20px">Get the app</h2>
+    <button class="btn primary" id="install" type="button">Install Farmaish</button>
+    <ol class="muted">
+      <li>Open the downloaded <strong>farmaish.apk</strong>. If Android asks, allow installs from your browser.</li>
+      <li>Open Farmaish and enter your name.</li>
+      <li id="auto">You'll be friends automatically.</li>
+    </ol>
+    <small>Android only for now. Works with Spotify.</small>
+  </section>
+
+  <section class="card" aria-labelledby="have">
+    <h2 id="have" class="lead" style="font-size:20px">Already have it?</h2>
+    <a class="btn ghost" id="open" href="#">Open Farmaish and add <span id="who2">&nbsp;your friend</span></a>
+    <p class="muted" id="codeline" hidden>Or type this code in Farmaish, under your profile:</p>
+    <p class="code" id="code" hidden></p>
+  </section>
+</main>
+<script>
+  var q = new URLSearchParams(location.search);
+  var code = (q.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  var name = (q.get('n') || '').replace(/[:<>]/g, '').trim().slice(0, 40);
+  var who = name || 'your friend';
+  if (name) {
+    document.getElementById('lead').textContent = name + ' sent you a farmaish invite.';
+    document.title = name + ' invited you to Farmaish';
+  }
+  document.getElementById('who2').textContent = ' ' + who;
+  if (code.length === 6) {
+    document.getElementById('auto').textContent = "You and " + who + " will be friends automatically.";
+    document.getElementById('code').textContent = code;
+    document.getElementById('code').hidden = false;
+    document.getElementById('codeline').hidden = false;
+    var link = 'intent://add?c=' + code + '&n=' + encodeURIComponent(name) +
+      '#Intent;scheme=farmaish;package=app.farmaish;end';
+    document.getElementById('open').href = link;
+  } else {
+    document.getElementById('open').href = 'intent://add#Intent;scheme=farmaish;package=app.farmaish;end';
+  }
+  document.getElementById('install').addEventListener('click', function () {
+    // Leave the invite on the clipboard; Farmaish reads it once, on first launch.
+    var go = function () { location.href = 'farmaish.apk'; };
+    if (code.length === 6 && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText('farmaish-invite:' + code + ':' + name).then(go, go);
+    } else { go(); }
+  });
+</script>
+</body>
+</html>
