@@ -7,6 +7,7 @@
 <meta name="description" content="Send the songs you can't stop playing to friends, with a line about why.">
 <meta property="og:title" content="You've got a farmaish">
 <meta property="og:description" content="Like the old radio dedications, but for your friends. Get Farmaish and you'll be friends automatically.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -6 62 86'%3E%3Crect x='-12' y='-6' width='62' height='86' rx='14' fill='%232F45D8'/%3E%3Crect x='8' y='0' width='22' height='30' rx='11' fill='%23F4A62A'/%3E%3Cpath d='M3.5 17v4a15.5 15.5 0 0 0 31 0v-4' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round'/%3E%3Crect x='14' y='35' width='10' height='33' fill='white'/%3E%3Crect x='3' y='66' width='32' height='6' rx='3' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;600&display=swap">
 <style>
@@ -27,12 +28,13 @@
   ol { margin:0; padding-left: 20px; display:flex; flex-direction:column; gap:6px; }
   .code { font:800 28px 'Bricolage Grotesque', sans-serif; letter-spacing: 4px; color: var(--blue); }
   a:focus-visible, button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  h1 .mic { display:inline-block; height:.74em; width:.38em; vertical-align:baseline; margin:0 .01em; }
   small { color: var(--muted); font-size: 13px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Farmaish</h1>
+  <h1 aria-label="Farmaish">Farma<svg class="mic" viewBox="0 0 38 74" aria-hidden="true"><rect x="8" y="0" width="22" height="30" rx="11" fill="#F4A62A"/><path d="M13 9.5h12M12.5 15h13M13 20.5h12" stroke="#2F45D8" stroke-width="2.6" stroke-linecap="round"/><path d="M3.5 17v4a15.5 15.5 0 0 0 31 0v-4" fill="none" stroke="#2F45D8" stroke-width="4.5" stroke-linecap="round"/><rect x="11.5" y="35" width="15" height="39" fill="#2F45D8"/></svg>sh</h1>
   <p class="lead" id="lead">A friend wants to swap songs with you.</p>
   <p class="muted">Like the old radio dedications, but for your friends. Send the songs you can't stop playing, with a line about why, and see when yours land.</p>
 
@@ -45,6 +47,7 @@
       <li id="auto">You'll be friends automatically.</li>
     </ol>
     <small>Android only for now. Works with Spotify.</small>
+    <small>Want Farmaish to spot the songs you play on repeat? <a href="farmaish-full.apk" id="full">Get the full version</a>. It needs notification access, so Android's Play Protect may block it unless you turn Play Protect off while installing.</small>
   </section>
 
   <section class="card" aria-labelledby="have">
@@ -75,7 +78,31 @@
   } else {
     document.getElementById('open').href = 'intent://add#Intent;scheme=farmaish;package=app.farmaish;end';
   }
+  // Tell Farmaish that this invite was opened on this network, so the new app can
+  // make you friends right after you sign up, even if the clipboard is lost.
+  var SUPABASE = 'https://hywtcpshdyupxrodttga.supabase.co';
+  var KEY = 'sb_publishable_qTKmlq0_xNyuknjoUwH8Sg_EXMu-MD_';
+  function logOpen() {
+    if (code.length !== 6) return Promise.resolve();
+    return fetch(SUPABASE + '/rest/v1/rpc/log_invite_click', {
+      method: 'POST', headers: { 'apikey': KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_code: code })
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (inviter) {
+      if (inviter && !name) {
+        name = inviter; who = inviter;
+        document.getElementById('lead').textContent = inviter + ' sent you a farmaish invite.';
+        document.getElementById('auto').textContent = 'You and ' + inviter + ' will be friends automatically.';
+        document.getElementById('openLabel').textContent = 'Open Farmaish and add ' + inviter;
+      }
+    }).catch(function () {});
+  }
+  logOpen();
+  document.getElementById('full').addEventListener('click', function () {
+    if (code.length === 6 && navigator.clipboard) navigator.clipboard.writeText('farmaish-invite:' + code + ':' + name).catch(function () {});
+    logOpen();
+  });
   document.getElementById('install').addEventListener('click', function () {
+    logOpen();
     // Leave the invite on the clipboard; Farmaish reads it once, on first launch.
     var go = function () { location.href = 'farmaish.apk'; };
     if (code.length === 6 && navigator.clipboard && navigator.clipboard.writeText) {
